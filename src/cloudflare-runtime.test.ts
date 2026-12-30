@@ -109,19 +109,21 @@ suite("cloudflare-runtime", () => {
       assert.ok(url.includes("@cf/meta/llama"));
     });
 
-    test("returns gateway URL when gatewayId is set", () => {
+    test("returns unified AI gateway URL when gatewayId is set", () => {
       const url = buildCloudflareEndpoint("@cf/meta/llama", GATEWAY_STATE);
-      assert.ok(url.startsWith("https://gateway.ai.cloudflare.com/v1/"), `Unexpected URL: ${url}`);
-      assert.ok(url.includes("test-acct"));
-      assert.ok(url.includes("my-gw"));
-      assert.ok(url.endsWith("/compat/chat/completions"));
+      assert.strictEqual(
+        url,
+        "https://api.cloudflare.com/client/v4/accounts/test-acct/ai/v1/chat/completions",
+      );
     });
 
-    test("uses the default compat gateway for provider-prefixed models", () => {
+    test("uses the unified AI gateway endpoint for provider-prefixed models", () => {
       const state: CloudflareRequestState = { accountId: "my-unique-account", apiKey: "k" };
       const url = buildCloudflareEndpoint("openai/gpt-5-mini", state);
-      assert.ok(url.includes("my-unique-account"));
-      assert.ok(url.includes("/default/compat/chat/completions"), `Unexpected URL: ${url}`);
+      assert.strictEqual(
+        url,
+        "https://api.cloudflare.com/client/v4/accounts/my-unique-account/ai/v1/chat/completions",
+      );
     });
   });
 
@@ -481,10 +483,13 @@ suite("cloudflare-runtime", () => {
         errorLabel: "test",
       });
 
-      assert.ok(capturedUrl?.includes("gateway.ai.cloudflare.com"), `Got: ${capturedUrl}`);
+      assert.strictEqual(
+        capturedUrl,
+        "https://api.cloudflare.com/client/v4/accounts/test-acct/ai/v1/chat/completions",
+      );
     });
 
-    test("sends compat model routing in the request body via gateway", async () => {
+    test("sends compat model routing and cf-aig-gateway-id header via gateway", async () => {
       let capturedBody: Record<string, unknown> | undefined;
       let capturedHeaders: Record<string, string> | undefined;
       mockFetch(async (_url, init) => {
@@ -501,7 +506,8 @@ suite("cloudflare-runtime", () => {
         errorLabel: "test",
       });
 
-      assert.strictEqual(capturedBody?.model, "workers-ai/@cf/model");
+      assert.strictEqual(capturedBody?.model, "@cf/model");
+      assert.strictEqual(capturedHeaders?.["cf-aig-gateway-id"], "my-gw");
       assert.strictEqual(capturedHeaders?.["cf-aig-authorization"], undefined);
     });
 
@@ -526,9 +532,11 @@ suite("cloudflare-runtime", () => {
     test("routes provider-prefixed models through the default compat gateway", async () => {
       let capturedUrl: string | undefined;
       let capturedBody: Record<string, unknown> | undefined;
+      let capturedHeaders: Record<string, string> | undefined;
       mockFetch(async (url, init) => {
         capturedUrl = url.toString();
         capturedBody = JSON.parse(init?.body as string) as Record<string, unknown>;
+        capturedHeaders = init?.headers as Record<string, string>;
         return makeJsonResponse({ choices: [{ message: { content: "ok" } }] });
       });
 
@@ -541,7 +549,11 @@ suite("cloudflare-runtime", () => {
       });
 
       assert.strictEqual(result, "ok");
-      assert.ok(capturedUrl?.includes("/default/compat/chat/completions"), `Got: ${capturedUrl}`);
+      assert.strictEqual(
+        capturedUrl,
+        "https://api.cloudflare.com/client/v4/accounts/test-acct/ai/v1/chat/completions",
+      );
+      assert.strictEqual(capturedHeaders?.["cf-aig-gateway-id"], "default");
       assert.strictEqual(capturedBody?.model, "openai/gpt-5-mini");
     });
 

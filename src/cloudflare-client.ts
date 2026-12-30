@@ -245,8 +245,8 @@ export function isCloudflareCompatModelHandle(modelHandle: string): boolean {
 
 export function toCloudflareCompatModelHandle(modelHandle: string): string {
   const normalizedHandle = modelHandle.trim();
-  if (normalizedHandle.startsWith("@")) {
-    return `workers-ai/${normalizedHandle}`;
+  if (normalizedHandle.startsWith("workers-ai/@")) {
+    return normalizedHandle.slice("workers-ai/".length);
   }
 
   return normalizedHandle;

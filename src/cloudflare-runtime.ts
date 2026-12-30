@@ -241,7 +241,7 @@ function shouldUseCompatEndpoint(modelHandle: string, state: CloudflareRequestSt
 }
 
 function buildGatewayEndpoint(state: CloudflareRequestState): string {
-  return `https://gateway.ai.cloudflare.com/v1/${state.accountId}/${state.gatewayId ?? "default"}/compat/chat/completions`;
+  return `https://api.cloudflare.com/client/v4/accounts/${state.accountId}/ai/v1/chat/completions`;
 }
 
 function buildDirectEndpoint(modelHandle: string, state: CloudflareRequestState): string {
@@ -299,9 +299,12 @@ function buildCloudflareHeaders(
     "Content-Type": "application/json",
   };
 
-  if (target.kind === "gateway" && target.api === "workers-ai") {
-    // AI Gateway accepts this header for upstream Workers AI auth.
-    headers["cf-aig-authorization"] = bearerToken;
+  if (target.kind === "gateway") {
+    headers["cf-aig-gateway-id"] = state.gatewayId ?? "default";
+    if (target.api === "workers-ai") {
+      // AI Gateway accepts this header for upstream Workers AI auth.
+      headers["cf-aig-authorization"] = bearerToken;
+    }
   }
 
   return headers;

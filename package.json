@@ -37,17 +37,17 @@
   },
   "devDependencies": {
     "@types/mocha": "10.0.10",
-    "@types/node": "25.9.1",
+    "@types/node": "26.6.12",
     "@vscode/dts": "0.4.1",
-    "@vscode/test-cli": "0.0.12",
-    "@vscode/test-electron": "2.5.2",
-    "@vscode/test-web": "0.0.80",
-    "@vscode/vsce": "3.9.1",
-    "esbuild": "0.28.0",
-    "oxfmt": "0.51.0",
-    "oxlint": "1.66.0",
-    "oxlint-tsgolint": "0.23.0",
-    "typescript": "6.0.3"
+    "@vscode/test-cli": "0.0.16",
+    "@vscode/test-electron": "4.0.0",
+    "@vscode/test-web": "0.0.81",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2"
   },
   "contributes": {
     "configuration": {
@@ -239,7 +239,7 @@
   ],
   "icon": "icon.png",
   "engines": {
-    "node": ">=22.18.0",
+    "node": ">=24.5.0",
     "vscode": "^1.99.0"
   },
   "enabledApiProposals": [

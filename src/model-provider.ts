@@ -27,31 +27,23 @@ import { normalizeSearchText } from "./value-utils";
 interface CloudflareLanguageModelConfigurationProperty {
   readonly type: "string";
   readonly title?: string;
-  readonly enum?: readonly string[];
-  readonly enumItemLabels?: readonly string[];
-  readonly enumDescriptions?: readonly string[];
+  readonly enum?: string[];
+  readonly enumItemLabels?: string[];
+  readonly enumDescriptions?: string[];
   readonly default?: string;
   readonly group?: "navigation";
 }
 
-interface CloudflareLanguageModelConfigurationSchema {
+interface CloudflareLanguageModelConfigurationSchema
+  extends vscode.LanguageModelConfigurationSchema {
   readonly properties?: Record<string, CloudflareLanguageModelConfigurationProperty>;
 }
 
-interface CloudflareProvideLanguageModelChatResponseOptions
-  extends vscode.ProvideLanguageModelChatResponseOptions {
-  readonly modelConfiguration?: {
-    readonly reasoningEffort?: unknown;
-  };
-}
-
 interface CloudflareLanguageModelChatCapabilities extends vscode.LanguageModelChatCapabilities {
-  readonly editTools?: readonly string[];
+  readonly editTools?: string[];
 }
 
 interface CloudflareLanguageModelChatInformation extends vscode.LanguageModelChatInformation {
-  readonly isUserSelectable?: boolean;
-  readonly targetChatSessionType?: string;
   readonly configurationSchema?: CloudflareLanguageModelConfigurationSchema;
   readonly capabilities: CloudflareLanguageModelChatCapabilities;
   readonly priceCategory?: string;
@@ -901,7 +893,7 @@ export function inferCapabilities(model: CloudflareModel): CloudflareLanguageMod
   return {
     toolCalling,
     imageInput,
-    ...(editTools && editTools.length > 0 ? { editTools } : {}),
+    ...(editTools && editTools.length > 0 ? { editTools: [...editTools] } : {}),
   };
 }
 
@@ -986,7 +978,7 @@ function buildReasoningEffortConfigurationSchema(
       reasoningEffort: {
         type: "string",
         title: "Thinking Effort",
-        enum: levels,
+        enum: [...levels],
         enumItemLabels: levels.map((level) =>
           level.length > 0 ? `${level[0].toUpperCase()}${level.slice(1)}` : level,
         ),
@@ -1018,9 +1010,8 @@ export function resolveCloudflareReasoningEffort(
     return undefined;
   }
 
-  const responseOptions = options as CloudflareProvideLanguageModelChatResponseOptions;
   const candidates = [
-    responseOptions.modelConfiguration?.reasoningEffort,
+    options.modelConfiguration?.reasoningEffort,
     options.modelOptions?.reasoningEffort,
     options.modelOptions?.reasoning_effort,
     configuredFallback,
@@ -1047,9 +1038,11 @@ function toProviderModelInformation(model: CloudflareModel): ProviderModelInform
     name: getModelDisplayName(model, modelHandle),
     family: getCloudflareModelFamily(model),
     version: getCloudflareModelVersion(model),
+    maxContextWindowTokens: tokenLimits.rawMaxInputTokens,
     maxInputTokens: Math.max(256, tokenLimits.rawMaxInputTokens - tokenLimits.reservedPromptTokens),
     maxOutputTokens: tokenLimits.maxOutputTokens,
     capabilities,
+    isBYOK: true,
     isUserSelectable: true,
     configurationSchema: buildReasoningEffortConfigurationSchema(model),
     tooltip: model.description,

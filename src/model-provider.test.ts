@@ -217,6 +217,8 @@ suite("model-provider", () => {
         const model = provider.getRegisteredModels()[0];
         assert.strictEqual(model.family, "meta/llama");
         assert.strictEqual(model.version, "3.1");
+        assert.strictEqual(model.isBYOK, true);
+        assert.strictEqual(model.maxContextWindowTokens, model.rawMaxInputTokens);
         assert.strictEqual(
           (model as { category?: unknown }).category,
           undefined,
@@ -848,6 +850,7 @@ suite("model-provider", () => {
               [message],
               {
                 toolMode: vscode.LanguageModelChatToolMode.Auto,
+                requestInitiator: "test",
               },
               { report: () => {} },
               tokenSource.token,
